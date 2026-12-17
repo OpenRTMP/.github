@@ -221,7 +221,49 @@ Eine Änderung wirkt gleichzeitig auf alle Consumers.
 - Oder die Automerge-Schicht aus `extends` entfernen.
 - Laufende Automerge-Aktivierungen an offenen PRs prüfen und entfernen.
 
-## 16. Rollback
+## 16. Versionsgebundene und kanalgebundene Branches
+
+Branches mit einer festen Funktion (Ubuntu-/Alpine-/Debian-Release, Produktkanal) erhalten präzise `packageRules` mit `matchBaseBranches` und `allowedVersions`. Die Regeln stehen in der jeweiligen Repository-Konfiguration, nicht im zentralen Preset.
+
+`allowedVersions` wird nicht mit `matchUpdateTypes` in derselben Regel kombiniert. Innerhalb der erlaubten Versionsreihe bleiben Patch-, Minor- und Security-Updates möglich, sofern die allgemeine Strategie sie zulässt.
+
+| Repository | Branch | Abhängigkeit | Erlaubte Versionen | Verhinderte Updates | Geschlossene PRs | Validierung |
+|---|---|---|---|---|---|---|
+| ubuntu-docker | 24.04 | ubuntu | `/^24\.04/` | 26.04, 28.04 | #56, #54 (bereits geschlossen vorgefunden) | Dry-Run |
+| ubuntu-docker | 26.04 | ubuntu | `/^26\.04/` | 28.04, 30.04 | – | Dry-Run (gleiches Muster) |
+| alpine-docker | v3.22 | alpine | `/^3\.22/` | 3.23, 3.24, 3.25 | #101 (bereits geschlossen vorgefunden) | Dry-Run |
+| alpine-docker | v3.23 | alpine | `/^3\.23/` | 3.24, 3.25 | #102 (bereits geschlossen vorgefunden) | Dry-Run |
+| alpine-docker | v3.24 | alpine | `/^3\.24/` | 3.25 | – | Dry-Run |
+| alpine-docker | v3.25 | alpine | `/^3\.25/` | 3.26+ | – | statisch (Branch nicht in `baseBranchPatterns`) |
+| irl4-gwlxm-alpine-docker | v3.22 | alpine | `/^3\.22/` | 3.23–3.25 | #80 (bereits geschlossen vorgefunden) | Validator/statisch |
+| irl4-gwlxm-alpine-docker | v3.23 | alpine | `/^3\.23/` | 3.24, 3.25 | #81 (bereits geschlossen vorgefunden) | Validator/statisch |
+| irl4-gwlxm-alpine-docker | v3.24 | alpine | `/^3\.24/` | 3.25 | – | Validator/statisch |
+| irl4-gwlxm-alpine-docker | v3.25 | alpine | `/^3\.25/` | 3.26+ | – | Validator/statisch |
+| debian-docker | 13 | debian | `/^(trixie|13)([.-].*)?$/` | forky, 14, bookworm, stable | – | Validator/statisch |
+| obs-docker | legacy | alexanderwagnerdev/ubuntu | `/^24\.04/` | 26.04 | #23 (bereits geschlossen vorgefunden) | Dry-Run |
+| obs-docker | beta | alexanderwagnerdev/obs | `/^beta$/` | latest, Version-Tags | – | Validator/statisch |
+| obs-docker | legacy | alexanderwagnerdev/obs | `/^legacy$/` | latest, beta | – | Validator/statisch |
+| rtmp-server-docker | alpha | alexanderwagnerdev/rtmp-server | `/^alpha$/` | beta, latest, Version-Tags | – | Validator/statisch |
+| rtmp-server-docker | alpha | alexanderwagnerdev/rtmppanel | `/^beta$/` | own, latest | – | Validator/statisch |
+| rtmp-server-docker | beta | rtmp-server, rtmppanel | `/^beta$/` | own, latest | – | Validator/statisch |
+| rtmp-server-docker | own | rtmp-server, rtmppanel | `/^own$/` | beta, latest | – | Validator/statisch |
+| srtla-server-docker | beta | slspanel, srtla-server | `/^beta$/` | own, next, latest | – | Validator/statisch |
+| srtla-server-docker | next | srtla-server | `/^next$/` | beta, own, latest | – | Validator/statisch |
+| srtla-server-docker | next | slspanel | `/^latest$/` | beta, own | – | Validator/statisch |
+| srtla-server-docker | own | slspanel, srtla-server | `/^own$/` | beta, next, latest | – | Validator/statisch |
+| rtmppanel-docker | beta | alexanderwagnerdev/rtmppanel | `/^beta$/` | own, latest | – | Validator/statisch |
+| rtmppanel-docker | own | alexanderwagnerdev/rtmppanel | `/^own$/` | beta, latest | – | Validator/statisch |
+| stream-relay-installer | beta | rtmppanel, rtmp-server, slspanel, srtla-server | `/^beta$/` | own, latest | – | Validator/statisch |
+| stream-relay-installer | own | rtmppanel, rtmp-server, slspanel, srtla-server | `/^own$/` | beta, latest | – | Validator/statisch |
+
+Hinweise:
+
+- `slspanel-docker` verwendet auf `beta` und `own` identisch `slspanel:latest`. Es gibt dort keine unterschiedliche Kanalbindung, also keine Regel.
+- Tags wie `own`, `beta`, `alpha`, `next`, `latest` sind für Renovate in der Regel nicht versioniert; ohne Digest-Pinning entstehen dafür meist ohnehin keine PRs. Die Regeln sind Defense-in-Depth für den Fall, dass ein versionierter Tag vorgeschlagen wird.
+- Dependabot-Security-Updates laufen ausschließlich über den Default-Branch. Versionsgebundene Branches werden nur von Renovate verarbeitet.
+- `ubuntu-docker` veröffentlicht derzeit für alle Branches denselben `:latest`-Tag, und `daily-trigger.yml` stößt `docker-multiarch.yml` auch auf Branches an, auf denen die Workflow-Datei fehlt. Das ist ein bestehender Workflow-Fehler und wurde in dieser Konfigurationsmigration nicht verändert.
+
+## 17. Rollback
 
 1. Den betroffenen Commit der Konfigurationsänderung mit `git revert` rückgängig machen.
 2. Alternativ das alte Preset entfernen und die vorherige `renovate.json` aus der Git-Historie wiederherstellen.
