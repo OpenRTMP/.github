@@ -1,0 +1,25 @@
+name: Renovate policy tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'renovate-preset*.json'
+      - 'tests/**'
+      - '.github/workflows/policy-tests.yml'
+  pull_request:
+    paths:
+      - 'renovate-preset*.json'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Run policy tests
+        run: node tests/renovate-policy.test.mjs
