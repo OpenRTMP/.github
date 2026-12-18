@@ -255,13 +255,15 @@ Branches mit einer festen Funktion (Ubuntu-/Alpine-/Debian-Release, Produktkanal
 | rtmppanel-docker | own | alexanderwagnerdev/rtmppanel | `/^own$/` | beta, latest | – | Validator/statisch |
 | stream-relay-installer | beta | rtmppanel, rtmp-server, slspanel, srtla-server | `/^beta$/` | own, latest | – | Validator/statisch |
 | stream-relay-installer | own | rtmppanel, rtmp-server, slspanel, srtla-server | `/^own$/` | beta, latest | – | Validator/statisch |
+| slspanel-docker | beta | alexanderwagnerdev/slspanel | `/^beta$/` | latest, own, Version-Tags | – | Validator/statisch |
+| slspanel-docker | own | alexanderwagnerdev/slspanel | `/^own$/` | latest, beta, Version-Tags | – | Validator/statisch |
 
 Hinweise:
 
-- `slspanel-docker` verwendet auf `beta` und `own` identisch `slspanel:latest`. Es gibt dort keine unterschiedliche Kanalbindung, also keine Regel.
+- `slspanel-docker` veröffentlicht auf `beta` den Tag `slspanel:beta` und auf `own` den Tag `slspanel:own`. Die `docker-compose.yml` dieser Branches referenzierte fälschlich `slspanel:latest` und wurde auf den jeweiligen Kanal-Tag korrigiert.
 - Tags wie `own`, `beta`, `alpha`, `next`, `latest` sind für Renovate in der Regel nicht versioniert; ohne Digest-Pinning entstehen dafür meist ohnehin keine PRs. Die Regeln sind Defense-in-Depth für den Fall, dass ein versionierter Tag vorgeschlagen wird.
 - Dependabot-Security-Updates laufen ausschließlich über den Default-Branch. Versionsgebundene Branches werden nur von Renovate verarbeitet.
-- `ubuntu-docker` veröffentlicht derzeit für alle Branches denselben `:latest`-Tag, und `daily-trigger.yml` stößt `docker-multiarch.yml` auch auf Branches an, auf denen die Workflow-Datei fehlt. Das ist ein bestehender Workflow-Fehler und wurde in dieser Konfigurationsmigration nicht verändert.
+- `ubuntu-docker` veröffentlicht pro Branch eigene Tags: `main` → `latest`, `24.04` → `24.04`/`noble`, `26.04` → `26.04`/`resolute`. `docker-multiarch.yml` liegt auf jedem Zielbranch, `daily-trigger.yml` auf `main`.
 
 ## 17. Rollback
 
