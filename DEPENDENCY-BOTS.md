@@ -1,6 +1,6 @@
 # Dependency-Bots: Renovate und Dependabot
 
-Stand: 2026-12-18.
+Stand: 2026-12-22.
 
 Gilt für alle Repositories der Accounts **AlexanderWagnerDev** und **OpenRTMP**, die eine Renovate- oder Dependabot-Konfiguration besitzen.
 
@@ -15,22 +15,21 @@ Beide Bots bleiben installiert. Dependabot ist nur für Security zuständig. Ren
 
 Dependabot liest `.github/dependabot.yml` **nur vom Default-Branch**. Einträge mit `target-branch` ändern daran nichts. Dependabot-Security-Updates werden von GitHub ausgelöst, nicht durch `renovate.json`.
 
-## 2. Zentrale Konfiguration
+## 2. Konfiguration pro Repository
 
-Die gemeinsame Renovate-Policy liegt in diesem Repository (`OpenRTMP/.github`):
+Die Renovate-Policy steht vollständig in der `renovate.json` jedes Repositories. Es gibt kein zentrales Preset und keine Abhängigkeit von `OpenRTMP/.github`.
 
-- `renovate-preset.json` - Basispolicy, von allen Repositories eingebunden.
-- `renovate-preset-automerge.json` - optionale Automerge-Schicht. Darf **nur** eingebunden werden, wenn Branch Protection mit Required Status Checks für den Zielbranch nachweislich aktiv ist.
-
-Einbindung in den einzelnen Repositories:
+Jede `renovate.json` bindet nur die eingebauten Presets ein:
 
 ```json
 {
-  "extends": ["github>OpenRTMP/.github:renovate-preset"]
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"]
 }
 ```
 
-Das Repository ist öffentlich. Dadurch kann das Preset von Renovate-Installationen beider Accounts gelesen werden, ohne eine private Konfiguration öffentlich zu machen. Das Preset enthält keine Secrets und keine Zugangsdaten.
+Die Basispolicy (Cooldown, Automerge aus, Digest-/Pin-/Pre-1.0-/Prerelease-Guards, `lockFileMaintenance`) steht als Top-Level-Konfiguration und als erste `packageRules` in derselben Datei. Repospezifische `packageRules` folgen danach.
+
+Die frühere Automerge-Schicht als eigenes Preset gibt es nicht mehr. Automerge bleibt in allen Repositories aus (`"automerge": false`). Eine Aktivierung darf nur nach Prüfung der Required Status Checks und Branch Protection erfolgen und muss als lokale `packageRules` ergänzt werden.
 
 ## 3. Release-Cooldown (Minimum Release Age)
 
@@ -84,18 +83,9 @@ Der Cooldown ist eine zusätzliche Schutzschicht. Er ersetzt keine isolierten CI
 
 ### Aktueller Aktivierungsstatus
 
-Die Automerge-Schicht ist **in keinem Repository aktiv**. Grund: Für keinen der untersuchten Branches existieren Branch Protection oder Required Status Checks. Renovate wertet Check Runs mit `skipped` oder `neutral` als erfolgreich; ohne Required Checks könnte ein übersprungener Sicherheitsjob als grün gelten. Automerge ohne Required Checks ist deshalb unzulässig.
+Die automatische Automerge-Aktivierung ist **in keinem Repository aktiv**. Grund: Für keinen der untersuchten Branches existieren Branch Protection oder Required Status Checks. Renovate wertet Check Runs mit `skipped` oder `neutral` als erfolgreich; ohne Required Checks könnte ein übersprungener Sicherheitsjob als grün gelten. Automerge ohne Required Checks ist deshalb unzulässig.
 
-Die Basispolicy lässt Automerge ausdrücklich ausgeschaltet (`"automerge": false`). Die Regeln der Automerge-Schicht werden erst wirksam, wenn ein Repository die zweite Preset-Datei einbindet:
-
-```json
-{
-  "extends": [
-    "github>OpenRTMP/.github:renovate-preset",
-    "github>OpenRTMP/.github:renovate-preset-automerge"
-  ]
-}
-```
+Die Basispolicy lässt Automerge ausdrücklich ausgeschaltet (`"automerge": false`). Die optionale Automerge-Schicht aus der Matrix oben ist kein zentrales Preset mehr. Wer sie nach Prüfung der Voraussetzungen aktiviert, ergänzt die Regeln lokal in der jeweiligen `renovate.json` als `packageRules`; die Guards für Pre-1.0, Digest/Pin und Prereleases müssen nach den Automerge-Regeln stehen.
 
 Vorher muss für den Zielbranch nachweislich gelten:
 
@@ -108,7 +98,7 @@ Vorher muss für den Zielbranch nachweislich gelten:
 
 Renovate wertet die von `vulnerabilityAlerts` erzeugten Regeln erst nach den Benutzerregeln aus. Eine Benutzerregel kann daher nicht zuverlässig zwischen Security-Patch und Security-Minor unterscheiden. `vulnerabilityAlerts.automerge: true` wäre die einzige generische Alternative, würde aber auch Major-Security-Updates automergen. Deshalb:
 
-- Security-Patch kann über die generische Patch-Regel automergen (wenn die Automerge-Schicht aktiv ist).
+- Security-Patch kann über die generische Patch-Regel automergen (wenn die optionalen Automerge-Regeln lokal aktiv sind).
 - Security-Minor bleibt manuell.
 - Security-Major bleibt manuell.
 - Nicht klassifizierbare Security-Fixes bleiben manuell.
@@ -124,7 +114,7 @@ Renovate wertet die von `vulnerabilityAlerts` erzeugten Regeln erst nach den Ben
 
 ## 6. Docker
 
-- Patch: 3 Tage Cooldown; Automerge nur über die Automerge-Schicht.
+- Patch: 3 Tage Cooldown; Automerge nur mit lokal aktivierten Automerge-Regeln.
 - Minor/Major: manuell.
 - Reine Digest-Updates und initiales Digest-Pinning: manuell.
 - Docker-Tags werden nicht umklassifiziert: `alpine`, `bookworm`, `trixie`, `slim`, `bullseye`, `latest`, `nightly`, `beta`, architektur- und branchspezifische Tags bleiben unverändert.
@@ -135,13 +125,13 @@ Renovate wertet die von `vulnerabilityAlerts` erzeugten Regeln erst nach den Ben
 
 Regel: `matchUpdateTypes: ["minor", "patch"]` mit `matchCurrentVersion: "/^[\\^~=<>v ]*0\\./"` setzt `automerge: false`.
 
-Damit werden auch Versionsbereiche (`^0.9.0`, `>=0.9.0`) und Präfixe (`v0.9.0`) erfasst. Die Regel steht in der Automerge-Schicht an letzter Stelle und gewinnt gegen generische Patch-Regeln. Security-Fixes für 0.x-Pakete bleiben bewusst manuell, weil ein Minor-Sprung dort inkompatibel sein kann.
+Damit werden auch Versionsbereiche (`^0.9.0`, `>=0.9.0`) und Präfixe (`v0.9.0`) erfasst. In den optionalen Automerge-Regeln steht sie an letzter Stelle und gewinnt gegen generische Patch-Regeln. Security-Fixes für 0.x-Pakete bleiben bewusst manuell, weil ein Minor-Sprung dort inkompatibel sein kann.
 
 ## 8. Playwright-Gruppierung
 
 Die bestehende Gruppe in `IRL.com.de` bleibt erhalten (`mcr.microsoft.com/playwright` und `@playwright/test`). Renovate automergt eine Gruppe nur, wenn **jedes** enthaltene Update automerge-fähig ist:
 
-- nur Patch: möglich (wenn Automerge-Schicht aktiv),
+- nur Patch: möglich (wenn die optionalen Automerge-Regeln lokal aktiv sind),
 - ein Minor oder Major enthalten: manuell,
 - gemischte oder unklare Updates: manuell.
 
@@ -186,12 +176,12 @@ Empfohlen bleibt: privilegierte Automerge-Workflows ausschließlich auf GitHub-h
 ## 13. Neues Repository hinzufügen
 
 1. Renovate App für das Repository installieren.
-2. `renovate.json` anlegen:
+2. `renovate.json` anlegen. Die Basispolicy aus einer bestehenden `renovate.json` übernehmen (z. B. `OpenRTMP/librtmp2`): `extends`, Top-Level-Konfiguration und die ersten fünf `packageRules`.
 
    ```json
    {
      "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-     "extends": ["github>OpenRTMP/.github:renovate-preset"],
+     "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
      "baseBranchPatterns": ["$default"]
    }
    ```
@@ -199,16 +189,18 @@ Empfohlen bleibt: privilegierte Automerge-Workflows ausschließlich auf GitHub-h
 3. Projektspezifische `packageRules`, `customManagers` und Registry-Einstellungen ergänzen.
 4. `.github/dependabot.yml` nur anlegen, wenn Dependabot-Security-Updates gewünscht sind; jeden Block mit `open-pull-requests-limit: 0`.
 5. Dependabot Alerts und Security Updates in den Repository-Einstellungen aktivieren (nicht nur die YAML-Datei).
-6. Prüfen, ob Required Checks existieren. Erst dann die Automerge-Schicht einbinden.
+6. Prüfen, ob Required Checks existieren. Erst dann optionale Automerge-Regeln lokal ergänzen.
 
-## 14. Zentrale Wartezeiten ändern
+## 14. Wartezeiten und Basispolicy ändern
 
-1. `renovate-preset.json` in diesem Repository anpassen.
+Die Basispolicy ist in jede `renovate.json` eingebettet. Es gibt keine zentrale Datei mehr.
+
+1. Gewünschte Änderung in den betroffenen `renovate.json` umsetzen.
 2. Mit `renovate-config-validator --no-global` validieren.
-3. Mindestens ein Consumer-Repository mit `GITHUB_TOKEN` gegen das gepushte Preset validieren.
-4. Preset zuerst pushen, danach stichprobenartig die Renovate-Läufe kontrollieren.
+3. Änderung in jedem betroffenen Repository auf `main` pushen.
+4. Stichprobenartig die Renovate-Läufe kontrollieren.
 
-Eine Änderung wirkt gleichzeitig auf alle Consumers.
+Eine Änderung wirkt nur in den Repositories, in denen sie umgesetzt wurde. Die Basispolicy muss in allen Repositories konsistent gehalten werden.
 
 ## 15. Automerge deaktivieren
 
@@ -218,12 +210,12 @@ Eine Änderung wirkt gleichzeitig auf alle Consumers.
   { "matchUpdateTypes": ["patch", "minor", "pin", "digest", "pinDigest"], "automerge": false }
   ```
 
-- Oder die Automerge-Schicht aus `extends` entfernen.
+- Oder die lokal ergänzten Automerge-Package-Rules entfernen.
 - Laufende Automerge-Aktivierungen an offenen PRs prüfen und entfernen.
 
 ## 16. Versionsgebundene und kanalgebundene Branches
 
-Branches mit einer festen Funktion (Ubuntu-/Alpine-/Debian-Release, Produktkanal) erhalten präzise `packageRules` mit `matchBaseBranches` und `allowedVersions`. Die Regeln stehen in der jeweiligen Repository-Konfiguration, nicht im zentralen Preset.
+Branches mit einer festen Funktion (Ubuntu-/Alpine-/Debian-Release, Produktkanal) erhalten präzise `packageRules` mit `matchBaseBranches` und `allowedVersions`. Die Regeln stehen in der jeweiligen Repository-Konfiguration.
 
 `allowedVersions` wird nicht mit `matchUpdateTypes` in derselben Regel kombiniert. Innerhalb der erlaubten Versionsreihe bleiben Patch-, Minor- und Security-Updates möglich, sofern die allgemeine Strategie sie zulässt.
 
@@ -268,6 +260,6 @@ Hinweise:
 ## 17. Rollback
 
 1. Den betroffenen Commit der Konfigurationsänderung mit `git revert` rückgängig machen.
-2. Alternativ das alte Preset entfernen und die vorherige `renovate.json` aus der Git-Historie wiederherstellen.
-3. Preset-Änderungen in `OpenRTMP/.github` zuerst zurückrollen, weil sie alle Consumers gleichzeitig betreffen.
+2. Alternativ die vorherige `renovate.json` aus der Git-Historie wiederherstellen.
+3. Policy-Änderungen in jedem betroffenen Repository zurücknehmen; ein zentraler Rollback existiert nicht mehr.
 4. Renovate-Dashboard und offene PRs prüfen.
