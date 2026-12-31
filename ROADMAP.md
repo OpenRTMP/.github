@@ -1,15 +1,20 @@
 # OpenRTMP Roadmap
 
-This roadmap communicates direction, not guaranteed dates or release commitments. Priorities may change based on interoperability findings, security work, maintainer capacity, and contributor interest.
+This roadmap communicates direction, not guaranteed dates or release commitments. Priorities may
+change based on interoperability findings, security work, maintainer capacity, and contributor
+interest.
 
-OpenRTMP is currently **active alpha**. The immediate goal is not feature-count parity with every media server; it is a reliable, well-tested RTMP/RTMPS and Enhanced RTMP foundation with clear application-layer components.
+OpenRTMP is currently **active alpha**. The immediate goal is not feature-count parity with every
+media server; it is a reliable, well-tested RTMP/RTMPS and Enhanced RTMP foundation with clear
+application-layer components.
 
 ## Current priorities
 
 ### 1. Protocol correctness and interoperability
 
 - Expand OBS and FFmpeg publish/play test coverage
-- Add regression tests for reconnect, late join, aggregate messages, initialization frames, and multiple players
+- Add regression tests for reconnect, late join, aggregate messages, initialization frames, and
+  multiple players
 - Continue code-accurate implementation-status documentation
 - Improve compatibility evidence across legacy RTMP, RTMPS, and Enhanced RTMP workflows
 - Keep parser and session-path claims clearly separated
@@ -72,7 +77,8 @@ During beta, priorities shift toward compatibility stability and operational con
 
 ## 1.0 direction
 
-A 1.0 release should mean that supported APIs and workflows have explicit compatibility guarantees. It does not require implementing every historical RTMP command or nginx-rtmp feature.
+A 1.0 release should mean that supported APIs and workflows have explicit compatibility guarantees.
+It does not require implementing every historical RTMP command or nginx-rtmp feature.
 
 Likely 1.0 requirements include:
 
@@ -85,11 +91,14 @@ Likely 1.0 requirements include:
 
 ## Explicit non-goals for the current server
 
-Unless the roadmap changes through design discussion, `librtmp2-server` is not trying to become an all-in-one media platform. Built-in HLS packaging, transcoding, recording, public viewer pages, and broad multi-protocol routing are better handled by dedicated components or other projects.
+Unless the roadmap changes through design discussion, `librtmp2-server` is not trying to become an
+all-in-one media platform. Built-in HLS packaging, transcoding, recording, public viewer pages, and
+broad multi-protocol routing are better handled by dedicated components or other projects.
 
 ## Suggesting roadmap changes
 
-Open a focused [community issue](https://github.com/OpenRTMP/community/issues/new/choose) or [community discussion](https://github.com/OpenRTMP/community/discussions) describing:
+Open a focused [community issue](https://github.com/OpenRTMP/community/issues/new/choose) or
+[community discussion](https://github.com/OpenRTMP/community/discussions) describing:
 
 - The user or developer problem
 - Why it belongs in OpenRTMP rather than an adjacent component
@@ -97,4 +106,5 @@ Open a focused [community issue](https://github.com/OpenRTMP/community/issues/ne
 - Interoperability and compatibility impact
 - A testable completion definition
 
-Large changes should begin with a [design discussion](https://github.com/OpenRTMP/community/discussions) before implementation.
+Large changes should begin with a
+[design discussion](https://github.com/OpenRTMP/community/discussions) before implementation.
